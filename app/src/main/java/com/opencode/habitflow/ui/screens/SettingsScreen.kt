@@ -426,7 +426,7 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("HabitFlow 1.2.0", style = MaterialTheme.typography.titleMedium)
+                        Text("HabitFlow 1.2.1", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "Hábitos simples, gratuitos e privados.",
                             style = MaterialTheme.typography.bodySmall,

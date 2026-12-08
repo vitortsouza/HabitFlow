@@ -27,6 +27,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.opencode.habitflow.sync.SyncManager
+import com.opencode.habitflow.sync.SyncScheduler
 import com.opencode.habitflow.ui.HabitFlowRoot
 import com.opencode.habitflow.ui.HabitViewModel
 import com.opencode.habitflow.ui.screens.AppLockScreen
@@ -149,6 +151,7 @@ class MainActivity : ComponentActivity() {
         runCatching {
             (application as HabitFlowApp).repository.refreshAsync()
             HabitWidgetProvider.refresh(this)
+            if (SyncManager(this).isConfigured()) SyncScheduler.schedule(this)
         }
     }
 

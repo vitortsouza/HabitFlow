@@ -1,10 +1,11 @@
 # HabitFlow - Continuidade
 
-Versao: 1.2.0 (versionCode 3)
+Versao: 1.2.1 (versionCode 4)
 
 ## Sync (opcional)
 - Backend: sync-api/ (Cloudflare Worker + D1 + R2), URL https://habitflow-sync.sky-rel-9ae.workers.dev
 - Android: SyncActivity (Ajustes -> Sincronizacao), SyncManager em sync/SyncManager.kt
+- Sync automatico semanal via AlarmManager (SyncScheduler/SyncReceiver); agendado no login/registro, boot e abertura do app quando configurado
 - Prefs: serverUrl, email, token, userId, lastSyncAt (SharedPreferences "sync_prefs")
 - Merge LWW por updatedAt; tombstones em sync_tombstones.
 

@@ -106,6 +106,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".sync.SyncReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".util.BootReceiver"
             android:exported="false">
             <intent-filter>

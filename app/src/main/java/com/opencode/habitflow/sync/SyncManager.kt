@@ -57,23 +57,31 @@ class SyncManager(private val context: Context) {
     }
 
     fun register(email: String, password: String): Result<String> {
-        val (code, text) = http("POST", "/auth/register", JSONObject().put("email", email).put("password", password).toString())
-        if (code !in 200..299) return Result.failure(Exception("register failed ($code): $text"))
-        val o = JSONObject(text)
-        this.email = email
-        this.token = o.getString("token")
-        this.userId = o.getLong("userId")
-        return Result.success("ok")
+        return try {
+            val (code, text) = http("POST", "/auth/register", JSONObject().put("email", email).put("password", password).toString())
+            if (code !in 200..299) return Result.failure(Exception(parseError(text, code)))
+            val o = JSONObject(text)
+            this.email = email
+            this.token = o.getString("token")
+            this.userId = o.getLong("userId")
+            Result.success("ok")
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     fun login(email: String, password: String): Result<String> {
-        val (code, text) = http("POST", "/auth/login", JSONObject().put("email", email).put("password", password).toString())
-        if (code !in 200..299) return Result.failure(Exception("login failed ($code): $text"))
-        val o = JSONObject(text)
-        this.email = email
-        this.token = o.getString("token")
-        this.userId = o.getLong("userId")
-        return Result.success("ok")
+        return try {
+            val (code, text) = http("POST", "/auth/login", JSONObject().put("email", email).put("password", password).toString())
+            if (code !in 200..299) return Result.failure(Exception(parseError(text, code)))
+            val o = JSONObject(text)
+            this.email = email
+            this.token = o.getString("token")
+            this.userId = o.getLong("userId")
+            Result.success("ok")
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     fun sync(): Result<String> {
@@ -134,6 +142,13 @@ class SyncManager(private val context: Context) {
         }
         // clear tombstones after successful push
         db().delete("sync_tombstones", null, null)
+    }
+
+    private fun parseError(text: String, code: Int): String {
+        val msg = try {
+            org.json.JSONObject(text).optString("error", "").ifBlank { null }
+        } catch (e: Exception) { null }
+        return msg ?: "erro $code: $text"
     }
 
     private fun getLongCol(c: android.database.Cursor, col: String): Long {

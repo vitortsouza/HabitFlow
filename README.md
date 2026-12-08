@@ -2,7 +2,7 @@
 
 Aplicativo Android nativo para acompanhar hábitos de construção e metas de abandono, totalmente offline e com dados apenas no aparelho.
 
-Versão atual: **1.2.0** (versionCode 3)
+Versão atual: **1.2.1** (versionCode 4)
 
 ## Recursos
 
@@ -71,7 +71,7 @@ sdk.dir=/caminho/para/Android/Sdk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Os pacotes `.zip` gerados também incluem uma cópia instalável em `dist/HabitFlow-1.2.0-debug.apk`. O APK é ignorado pelo Git, então não entra no repositório.
+Os pacotes `.zip` gerados também incluem uma cópia instalável em `dist/HabitFlow-1.2.1-debug.apk`. O APK é ignorado pelo Git, então não entra no repositório.
 
 ## Estrutura
 

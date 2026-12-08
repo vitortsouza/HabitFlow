@@ -66,6 +66,10 @@ fun HomeScreen(
     onOpenHabit: (Long) -> Unit,
     onOpenBadHabit: (Long) -> Unit,
     onAddBadHabit: () -> Unit,
+    onMoveHabitUp: ((Long) -> Unit)? = null,
+    onMoveHabitDown: ((Long) -> Unit)? = null,
+    onMoveHabitToTop: ((Long) -> Unit)? = null,
+    onMoveHabitToBottom: ((Long) -> Unit)? = null,
 ) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val pagerState = rememberPagerState(initialPage = selected) { 2 }
@@ -114,6 +118,10 @@ fun HomeScreen(
                     onToggle = onToggle,
                     onAdd = onAddHabit,
                     onOpen = onOpenHabit,
+                    onMoveUp = onMoveHabitUp,
+                    onMoveDown = onMoveHabitDown,
+                    onMoveToTop = onMoveHabitToTop,
+                    onMoveToBottom = onMoveHabitToBottom,
                 )
                 else -> BadHabitsPage(
                     state = state,

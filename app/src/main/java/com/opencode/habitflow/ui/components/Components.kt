@@ -21,8 +21,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -62,8 +66,13 @@ fun HabitCard(
     streak: Int,
     onClick: () -> Unit,
     onToggle: () -> Unit,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
+    onMoveToTop: (() -> Unit)? = null,
+    onMoveToBottom: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     val done = HabitMath.isCompleted(habit, checkIn)
     val count = checkIn?.count ?: 0
     Surface(
@@ -120,6 +129,19 @@ fun HabitCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                    }
+                }
+            }
+            if (onMoveUp != null || onMoveDown != null || onMoveToTop != null || onMoveToBottom != null) {
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(Icons.Rounded.MoreVert, contentDescription = "Opções")
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        onMoveToTop?.let { cb -> DropdownMenuItem(text = { Text("⤒ Topo") }, onClick = { menuOpen = false; cb() }) }
+                        onMoveUp?.let { cb -> DropdownMenuItem(text = { Text("▲ Subir") }, onClick = { menuOpen = false; cb() }) }
+                        onMoveDown?.let { cb -> DropdownMenuItem(text = { Text("▼ Descer") }, onClick = { menuOpen = false; cb() }) }
+                        onMoveToBottom?.let { cb -> DropdownMenuItem(text = { Text("⤓ Final") }, onClick = { menuOpen = false; cb() }) }
                     }
                 }
             }

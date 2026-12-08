@@ -119,7 +119,7 @@ fun BadHabitEditScreen(
                 archived = existing?.archived ?: false,
                 note = note.trim(),
                 reason = reason.trim(),
-                sortOrder = existing?.sortOrder ?: (now / 1000L % 1_000_000L).toInt(),
+                order = existing?.order ?: 0L,
                 createdAt = existing?.createdAt ?: now,
             )
         )

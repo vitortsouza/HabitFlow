@@ -253,6 +253,11 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun moveHabitUp(habitId: Long) { viewModelScope.launch { repository.moveHabitUp(habitId) } }
+    fun moveHabitDown(habitId: Long) { viewModelScope.launch { repository.moveHabitDown(habitId) } }
+    fun moveHabitToTop(habitId: Long) { viewModelScope.launch { repository.moveHabitToTop(habitId) } }
+    fun moveHabitToBottom(habitId: Long) { viewModelScope.launch { repository.moveHabitToBottom(habitId) } }
+
     fun deleteAllData(onDone: () -> Unit) {
         viewModelScope.launch {
             repository.deleteAllData()

@@ -75,6 +75,7 @@ import com.opencode.habitflow.ui.components.SectionTitle
 import com.opencode.habitflow.ui.theme.ThemeMode
 import com.opencode.habitflow.util.AppIconStyle
 import com.opencode.habitflow.util.AppLock
+import com.opencode.habitflow.sync.SyncActivity
 import com.opencode.habitflow.util.NotificationHelper
 import java.time.LocalDate
 
@@ -346,6 +347,14 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 ActionRow(
+                    icon = Icons.Rounded.FileUpload,
+                    title = "Sincronização",
+                    subtitle = "Enviar e receber dados via worker",
+                ) {
+                    context.startActivity(Intent(context, SyncActivity::class.java))
+                }
+                Spacer(Modifier.height(8.dp))
+                ActionRow(
                     icon = Icons.Rounded.DeleteOutline,
                     title = "Apagar todos os dados",
                     subtitle = "Remove hábitos, registros e lembretes",
@@ -417,7 +426,7 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("HabitFlow 1.1.0", style = MaterialTheme.typography.titleMedium)
+                        Text("HabitFlow 1.2.0", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "Hábitos simples, gratuitos e privados.",
                             style = MaterialTheme.typography.bodySmall,

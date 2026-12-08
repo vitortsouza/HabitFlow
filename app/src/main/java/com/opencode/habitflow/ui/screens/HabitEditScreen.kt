@@ -150,7 +150,7 @@ fun HabitEditScreen(
             daysOfWeek = days,
             createdAt = existing?.createdAt ?: now,
             archived = existing?.archived ?: false,
-            sortOrder = existing?.sortOrder ?: (now / 1000L % 1_000_000L).toInt(),
+            order = existing?.order ?: 0L,
         )
         onSave(habit, reminders)
     }

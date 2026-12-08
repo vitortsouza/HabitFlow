@@ -1,0 +1,12 @@
+name = "habitflow-sync"
+main = "src/index.js"
+compatibility_date = "2024-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "habitflow-db"
+database_id = "f1537392-b2a6-4133-97d6-0b31423f77bc"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "habitflow-files"

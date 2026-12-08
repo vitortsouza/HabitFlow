@@ -73,12 +73,19 @@ class HabitRepository(private val context: Context) {
         withContext(Dispatchers.IO) {
             val db = helper.writableDatabase
             var id = habit.id
+            val now = System.currentTimeMillis()
+            val toSave = if (id == 0L && habit.order == 0L) {
+                val max = db.rawQuery("SELECT COALESCE(MAX(sortOrder), -1) FROM habits", null).use { c -> if (c.moveToFirst()) c.getLong(0) else -1L }
+                habit.copy(order = max + 1, updatedAt = now)
+            } else {
+                habit.copy(updatedAt = now)
+            }
             db.beginTransaction()
             try {
                 if (id == 0L) {
-                    id = db.insertOrThrow("habits", null, HabitDbHelper.habitValues(habit))
+                    id = db.insertOrThrow("habits", null, HabitDbHelper.habitValues(toSave))
                 } else {
-                    db.update("habits", HabitDbHelper.habitValues(habit), "id=?", arrayOf(id.toString()))
+                    db.update("habits", HabitDbHelper.habitValues(toSave), "id=?", arrayOf(id.toString()))
                 }
                 db.delete("reminders", "habitId=?", arrayOf(id.toString()))
                 reminderTimes.distinct().forEach { (hour, minute) ->
@@ -114,7 +121,12 @@ class HabitRepository(private val context: Context) {
 
     suspend fun deleteHabit(habitId: Long) = withContext(Dispatchers.IO) {
         readRemindersForHabit(habitId).forEach { ReminderScheduler.cancel(appContext, it.id) }
-        helper.writableDatabase.delete("habits", "id=?", arrayOf(habitId.toString()))
+        val db = helper.writableDatabase
+        // tombstones for related items
+        readCheckIns().filter { it.habitId == habitId }.forEach { recordTombstone(db, "check_ins", it.id) }
+        readRemindersForHabit(habitId).forEach { recordTombstone(db, "reminders", it.id) }
+        recordTombstone(db, "habits", habitId)
+        db.delete("habits", "id=?", arrayOf(habitId.toString()))
         reloadNow()
         HabitWidgetProvider.refresh(appContext)
     }
@@ -134,6 +146,7 @@ class HabitRepository(private val context: Context) {
                     note = existing?.note.orEmpty(),
                     mood = existing?.mood ?: 0,
                     createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis(),
                 )
             )
             reloadNow()
@@ -154,6 +167,7 @@ class HabitRepository(private val context: Context) {
                     note = existing?.note.orEmpty(),
                     mood = existing?.mood ?: 0,
                     createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis(),
                 )
             )
             reloadNow()
@@ -172,6 +186,7 @@ class HabitRepository(private val context: Context) {
                     note = note,
                     mood = mood,
                     createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis(),
                 )
             )
             reloadNow()
@@ -283,10 +298,17 @@ class HabitRepository(private val context: Context) {
     suspend fun saveBadHabit(badHabit: BadHabit): Long = withContext(Dispatchers.IO) {
         val db = helper.writableDatabase
         var id = badHabit.id
-        if (id == 0L) {
-            id = db.insertOrThrow("bad_habits", null, HabitDbHelper.badHabitValues(badHabit))
+        val now = System.currentTimeMillis()
+        val toSave = if (id == 0L && badHabit.order == 0L) {
+            val max = db.rawQuery("SELECT COALESCE(MAX(sortOrder), -1) FROM bad_habits", null).use { c -> if (c.moveToFirst()) c.getLong(0) else -1L }
+            badHabit.copy(order = max + 1, updatedAt = now)
         } else {
-            db.update("bad_habits", HabitDbHelper.badHabitValues(badHabit), "id=?", arrayOf(id.toString()))
+            badHabit.copy(updatedAt = now)
+        }
+        if (id == 0L) {
+            id = db.insertOrThrow("bad_habits", null, HabitDbHelper.badHabitValues(toSave))
+        } else {
+            db.update("bad_habits", HabitDbHelper.badHabitValues(toSave), "id=?", arrayOf(id.toString()))
         }
         reloadNow()
         id
@@ -300,7 +322,11 @@ class HabitRepository(private val context: Context) {
         }
 
     suspend fun deleteBadHabit(badHabitId: Long) = withContext(Dispatchers.IO) {
-        helper.writableDatabase.delete("bad_habits", "id=?", arrayOf(badHabitId.toString()))
+        val db = helper.writableDatabase
+        readRelapses().filter { it.badHabitId == badHabitId }.forEach { recordTombstone(db, "relapses", it.id) }
+        readUrges().filter { it.badHabitId == badHabitId }.forEach { recordTombstone(db, "urges", it.id) }
+        recordTombstone(db, "bad_habits", badHabitId)
+        db.delete("bad_habits", "id=?", arrayOf(badHabitId.toString()))
         reloadNow()
     }
 
@@ -315,9 +341,11 @@ class HabitRepository(private val context: Context) {
             put("occurredAt", occurredAt)
             put("streakDays", 0)
             put("note", note)
-            put("createdAt", System.currentTimeMillis())
+                        put("createdAt", System.currentTimeMillis())
+            put("updatedAt", System.currentTimeMillis())
         }
-        helper.writableDatabase.insertOrThrow("relapses", null, values)
+        helper.writableDatabase.insertOrThrow(
+            "relapses", null, values)
         recalculateRelapseStreaks(badHabitId)
         reloadNow()
     }
@@ -342,7 +370,9 @@ class HabitRepository(private val context: Context) {
             "SELECT badHabitId FROM relapses WHERE id=?",
             arrayOf(relapseId.toString()),
         ).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
-        helper.writableDatabase.delete("relapses", "id=?", arrayOf(relapseId.toString()))
+        val db = helper.writableDatabase
+        recordTombstone(db, "relapses", relapseId)
+        db.delete("relapses", "id=?", arrayOf(relapseId.toString()))
         if (badHabitId != null) recalculateRelapseStreaks(badHabitId)
         reloadNow()
     }
@@ -380,7 +410,9 @@ class HabitRepository(private val context: Context) {
     }
 
     suspend fun deleteUrge(urgeId: Long) = withContext(Dispatchers.IO) {
-        helper.writableDatabase.delete("urges", "id=?", arrayOf(urgeId.toString()))
+        val db = helper.writableDatabase
+        recordTombstone(db, "urges", urgeId)
+        db.delete("urges", "id=?", arrayOf(urgeId.toString()))
         reloadNow()
     }
 
@@ -401,7 +433,9 @@ class HabitRepository(private val context: Context) {
                 put("daysOfWeek", h.daysOfWeek)
                 put("createdAt", h.createdAt)
                 put("archived", h.archived)
-                put("sortOrder", h.sortOrder)
+                put("order", h.order)
+                put("sortOrder", h.order)
+                put("updatedAt", h.updatedAt)
             })
         }
         root.put("habits", habitsArray)
@@ -416,6 +450,7 @@ class HabitRepository(private val context: Context) {
                 put("note", c.note)
                 put("mood", c.mood)
                 put("createdAt", c.createdAt)
+                put("updatedAt", c.updatedAt)
             })
         }
         root.put("checkIns", checkInsArray)
@@ -428,6 +463,8 @@ class HabitRepository(private val context: Context) {
                 put("hour", r.hour)
                 put("minute", r.minute)
                 put("enabled", r.enabled)
+                put("createdAt", System.currentTimeMillis())
+                put("updatedAt", System.currentTimeMillis())
             })
         }
         root.put("reminders", remindersArray)
@@ -439,6 +476,7 @@ class HabitRepository(private val context: Context) {
                 put("emoji", icon.emoji)
                 put("sortOrder", icon.sortOrder)
                 put("createdAt", icon.createdAt)
+                put("updatedAt", icon.createdAt)
             })
         }
         root.put("icons", iconsArray)
@@ -455,8 +493,10 @@ class HabitRepository(private val context: Context) {
                 put("archived", habit.archived)
                 put("note", habit.note)
                 put("reason", habit.reason)
-                put("sortOrder", habit.sortOrder)
+                put("order", habit.order)
+                put("sortOrder", habit.order)
                 put("createdAt", habit.createdAt)
+                put("updatedAt", habit.updatedAt)
             })
         }
         root.put("badHabits", badHabitsArray)
@@ -470,6 +510,7 @@ class HabitRepository(private val context: Context) {
                 put("streakDays", relapse.streakDays)
                 put("note", relapse.note)
                 put("createdAt", relapse.createdAt)
+                put("updatedAt", relapse.updatedAt)
             })
         }
         root.put("relapses", relapsesArray)
@@ -482,6 +523,7 @@ class HabitRepository(private val context: Context) {
                 put("occurredAt", urge.occurredAt)
                 put("note", urge.note)
                 put("createdAt", urge.createdAt)
+                put("updatedAt", urge.updatedAt)
             })
         }
         root.put("urges", urgesArray)
@@ -524,7 +566,8 @@ class HabitRepository(private val context: Context) {
                     put("daysOfWeek", o.optInt("daysOfWeek", 127))
                     put("createdAt", o.optLong("createdAt", System.currentTimeMillis()))
                     put("archived", if (o.optBoolean("archived", false)) 1 else 0)
-                    put("sortOrder", o.optInt("sortOrder", i))
+                    put("sortOrder", o.optInt("order", o.optInt("sortOrder", i)))
+                    put("updatedAt", o.optLong("updatedAt", System.currentTimeMillis()))
                 }
                 db.insertOrThrow("habits", null, values)
             }
@@ -538,6 +581,7 @@ class HabitRepository(private val context: Context) {
                     put("note", o.optString("note", ""))
                     put("mood", o.optInt("mood", 0))
                     put("createdAt", o.optLong("createdAt", System.currentTimeMillis()))
+                    put("updatedAt", o.optLong("updatedAt", System.currentTimeMillis()))
                 }
                 db.insertWithOnConflict("check_ins", null, values, SQLiteDatabase.CONFLICT_REPLACE)
             }
@@ -579,8 +623,9 @@ class HabitRepository(private val context: Context) {
                     put("archived", if (o.optBoolean("archived", false)) 1 else 0)
                     put("note", o.optString("note", ""))
                     put("reason", o.optString("reason", ""))
-                    put("sortOrder", o.optInt("sortOrder", i))
+                    put("sortOrder", o.optInt("order", o.optInt("sortOrder", i)))
                     put("createdAt", o.optLong("createdAt", System.currentTimeMillis()))
+                    put("updatedAt", o.optLong("updatedAt", System.currentTimeMillis()))
                 }
                 db.insertOrThrow("bad_habits", null, values)
             }
@@ -592,6 +637,7 @@ class HabitRepository(private val context: Context) {
                     put("streakDays", o.optInt("streakDays", 0))
                     put("note", o.optString("note", ""))
                     put("createdAt", o.optLong("createdAt", System.currentTimeMillis()))
+                    put("updatedAt", o.optLong("updatedAt", System.currentTimeMillis()))
                 }
                 db.insertOrThrow("relapses", null, values)
             }
@@ -602,6 +648,7 @@ class HabitRepository(private val context: Context) {
                     put("occurredAt", o.optLong("occurredAt", System.currentTimeMillis()))
                     put("note", o.optString("note", ""))
                     put("createdAt", o.optLong("createdAt", System.currentTimeMillis()))
+                    put("updatedAt", o.optLong("updatedAt", System.currentTimeMillis()))
                 }
                 db.insertOrThrow("urges", null, values)
             }
@@ -661,7 +708,8 @@ class HabitRepository(private val context: Context) {
                         daysOfWeek = c.getInt("daysOfWeek"),
                         createdAt = c.getLong("createdAt"),
                         archived = c.getInt("archived") == 1,
-                        sortOrder = c.getInt("sortOrder"),
+                        order = c.getLong("sortOrder"),
+                        updatedAt = c.getLong("updatedAt"),
                     )
                 )
             }
@@ -684,7 +732,8 @@ class HabitRepository(private val context: Context) {
                     daysOfWeek = c.getInt("daysOfWeek"),
                     createdAt = c.getLong("createdAt"),
                     archived = c.getInt("archived") == 1,
-                    sortOrder = c.getInt("sortOrder"),
+                    order = c.getLong("sortOrder"),
+                    updatedAt = c.getLong("updatedAt"),
                 )
             }
         }
@@ -737,6 +786,7 @@ class HabitRepository(private val context: Context) {
         note = getString("note") ?: "",
         mood = getInt("mood"),
         createdAt = getLong("createdAt"),
+        updatedAt = getLong("updatedAt"),
     )
 
     private fun readIcons(): List<AppIcon> {
@@ -816,8 +866,9 @@ class HabitRepository(private val context: Context) {
             archived = getInt("archived") == 1,
             note = (getString("note") ?: ""),
             reason = (getString("reason") ?: ""),
-            sortOrder = getInt("sortOrder"),
+            order = getLong("sortOrder"),
             createdAt = getLong("createdAt"),
+            updatedAt = getLong("updatedAt"),
         )
     }
 
@@ -838,6 +889,7 @@ class HabitRepository(private val context: Context) {
         occurredAt = getLong("occurredAt"),
         note = (getString("note") ?: ""),
         createdAt = getLong("createdAt"),
+        updatedAt = getLong("updatedAt"),
     )
 
     private fun Cursor.toRelapse(): Relapse = Relapse(
@@ -847,6 +899,7 @@ class HabitRepository(private val context: Context) {
         streakDays = getInt("streakDays"),
         note = (getString("note") ?: ""),
         createdAt = getLong("createdAt"),
+        updatedAt = getLong("updatedAt"),
     )
 
     private fun readReminders(): List<Reminder> {
@@ -893,6 +946,82 @@ class HabitRepository(private val context: Context) {
 
     private fun readEnabledReminders(): List<Reminder> =
         readReminders().filter { it.enabled }
+
+    suspend fun moveHabitUp(habitId: Long) = moveHabit(habitId, -1)
+    suspend fun moveHabitDown(habitId: Long) = moveHabit(habitId, 1)
+    suspend fun moveHabitToTop(habitId: Long) = moveHabit(habitId, Int.MIN_VALUE)
+    suspend fun moveHabitToBottom(habitId: Long) = moveHabit(habitId, Int.MAX_VALUE)
+
+    private suspend fun moveHabit(habitId: Long, delta: Int) = withContext(Dispatchers.IO) {
+        val list = readHabits(includeArchived = false).toMutableList()
+        val idx = list.indexOfFirst { it.id == habitId }
+        if (idx < 0) return@withContext
+        val target = when (delta) {
+            Int.MIN_VALUE -> 0
+            Int.MAX_VALUE -> list.lastIndex
+            else -> (idx + delta).coerceIn(0, list.lastIndex)
+        }
+        if (target == idx) return@withContext
+        val item = list.removeAt(idx)
+        list.add(target, item)
+        val db = helper.writableDatabase
+        val now = System.currentTimeMillis()
+        db.beginTransaction()
+        try {
+            list.forEachIndexed { i, h ->
+                val values = android.content.ContentValues().apply {
+                    put("sortOrder", i.toLong())
+                    put("updatedAt", now)
+                }
+                db.update("habits", values, "id=?", arrayOf(h.id.toString()))
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        reloadNow()
+        HabitWidgetProvider.refresh(appContext)
+    }
+
+    suspend fun moveBadHabitUp(id: Long) = moveBadHabit(id, -1)
+    suspend fun moveBadHabitDown(id: Long) = moveBadHabit(id, 1)
+    suspend fun moveBadHabitToTop(id: Long) = moveBadHabit(id, Int.MIN_VALUE)
+    suspend fun moveBadHabitToBottom(id: Long) = moveBadHabit(id, Int.MAX_VALUE)
+
+    private suspend fun moveBadHabit(badHabitId: Long, delta: Int) = withContext(Dispatchers.IO) {
+        val list = readBadHabits().toMutableList()
+        val idx = list.indexOfFirst { it.id == badHabitId }
+        if (idx < 0) return@withContext
+        val target = when (delta) {
+            Int.MIN_VALUE -> 0
+            Int.MAX_VALUE -> list.lastIndex
+            else -> (idx + delta).coerceIn(0, list.lastIndex)
+        }
+        if (target == idx) return@withContext
+        val item = list.removeAt(idx)
+        list.add(target, item)
+        val db = helper.writableDatabase
+        val now = System.currentTimeMillis()
+        db.beginTransaction()
+        try {
+            list.forEachIndexed { i, h ->
+                val values = android.content.ContentValues().apply {
+                    put("sortOrder", i.toLong())
+                    put("updatedAt", now)
+                }
+                db.update("bad_habits", values, "id=?", arrayOf(h.id.toString()))
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        reloadNow()
+    }
+
+    private fun recordTombstone(db: SQLiteDatabase, kind: String, itemId: Long) {
+        val values = android.content.ContentValues().apply {
+            put("kind", kind)
+            put("itemId", itemId)
+            put("deletedAt", System.currentTimeMillis())
+        }
+        db.insertWithOnConflict("sync_tombstones", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
 
     companion object {
         const val DEFAULT_COLOR = 0xFF2E7D5B.toInt()

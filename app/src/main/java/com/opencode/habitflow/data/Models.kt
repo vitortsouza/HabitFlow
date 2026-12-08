@@ -8,8 +8,9 @@ data class Habit(
     val targetCount: Int = 1,
     val daysOfWeek: Int = 127,
     val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
     val archived: Boolean = false,
-    val sortOrder: Int = 0,
+    val order: Long = 0L,
 )
 
 data class CheckIn(
@@ -20,6 +21,7 @@ data class CheckIn(
     val note: String = "",
     val mood: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
 )
 
 data class Reminder(
@@ -28,6 +30,8 @@ data class Reminder(
     val hour: Int,
     val minute: Int,
     val enabled: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
 )
 
 data class TodaySnapshot(
@@ -52,8 +56,9 @@ data class BadHabit(
     val archived: Boolean = false,
     val note: String = "",
     val reason: String = "",
-    val sortOrder: Int = 0,
+    val order: Long = 0L,
     val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
 )
 
 data class Relapse(
@@ -63,6 +68,7 @@ data class Relapse(
     val streakDays: Int,
     val note: String = "",
     val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
 )
 
 data class Urge(
@@ -71,4 +77,5 @@ data class Urge(
     val occurredAt: Long = System.currentTimeMillis(),
     val note: String = "",
     val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
 )

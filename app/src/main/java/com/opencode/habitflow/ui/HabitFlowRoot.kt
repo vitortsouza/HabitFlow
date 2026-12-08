@@ -104,6 +104,10 @@ fun HabitFlowRoot(viewModel: HabitViewModel) {
                     onOpenHabit = { navController.navigate("habit/$it") },
                     onOpenBadHabit = { navController.navigate("badHabit/$it") },
                     onAddBadHabit = { navController.navigate(ROUTE_BAD_EDIT) },
+                    onMoveHabitUp = viewModel::moveHabitUp,
+                    onMoveHabitDown = viewModel::moveHabitDown,
+                    onMoveHabitToTop = viewModel::moveHabitToTop,
+                    onMoveHabitToBottom = viewModel::moveHabitToBottom,
                 )
             }
             composable(ROUTE_PROGRESS) {

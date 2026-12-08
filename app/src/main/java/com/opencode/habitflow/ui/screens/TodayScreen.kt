@@ -47,6 +47,10 @@ fun TodayScreen(
     onToggle: (Long) -> Unit,
     onAdd: () -> Unit,
     onOpen: (Long) -> Unit,
+    onMoveUp: ((Long) -> Unit)? = null,
+    onMoveDown: ((Long) -> Unit)? = null,
+    onMoveToTop: ((Long) -> Unit)? = null,
+    onMoveToBottom: ((Long) -> Unit)? = null,
 ) {
     val todayHabits = state.todayHabits()
     val done = todayHabits.count { HabitMath.isCompleted(it, state.checkIn(it.id)) }
@@ -113,6 +117,10 @@ fun TodayScreen(
                         streak = HabitMath.currentStreak(habit, byDate, state.today),
                         onClick = { onOpen(habit.id) },
                         onToggle = { onToggle(habit.id) },
+                        onMoveUp = onMoveUp?.let { cb -> { cb(habit.id) } },
+                        onMoveDown = onMoveDown?.let { cb -> { cb(habit.id) } },
+                        onMoveToTop = onMoveToTop?.let { cb -> { cb(habit.id) } },
+                        onMoveToBottom = onMoveToBottom?.let { cb -> { cb(habit.id) } },
                     )
                 }
                 item {

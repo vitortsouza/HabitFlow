@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HabitFlow - Demo</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2330;
+      --muted: #6b7280;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --border: #e5e7eb;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+    body.dark {
+      --bg: #111827;
+      --card: #1f2937;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --primary: #818cf8;
+      --primary-soft: #312e81;
+      --border: #374151;
+      --success: #22c55e;
+      --danger: #f87171;
+      --shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .phone {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+    }
+    .appbar {
+      padding: 16px 20px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      padding-bottom: 80px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 6px 0 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .habit {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .habit:last-child { border-bottom: none; }
+    .checkbox {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: 2px solid var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 16px;
+      color: #fff;
+      background: transparent;
+      transition: all 0.15s;
+    }
+    .checkbox.done {
+      background: var(--primary);
+    }
+    .habit-info { flex: 1; }
+    .habit-name { font-weight: 600; font-size: 15px; }
+    .habit-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .streak { font-size: 12px; color: var(--success); font-weight: 600; }
+    .bad-habit {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .bad-habit:last-child { border-bottom: none; }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.05s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: transparent; color: var(--primary); border: 1px solid var(--border); }
+    .progress-ring {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: conic-gradient(var(--primary) 0deg, var(--border) 0deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+    }
+    .progress-inner {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: var(--card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat {
+      background: var(--primary-soft);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-value { font-size: 20px; font-weight: 700; color: var(--primary); }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .day {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .day.done { background: var(--primary); color: #fff; }
+    .day.today { outline: 2px solid var(--primary); }
+    .nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 12px;
+      z-index: 5;
+    }
+    .nav button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 10px;
+    }
+    .nav button.active { color: var(--primary); background: var(--primary-soft); }
+    .nav .icon { font-size: 20px; }
+    .fab {
+      position: fixed;
+      bottom: 78px;
+      right: calc(50% - 210px + 16px);
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 26px;
+      border: none;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      z-index: 6;
+    }
+    @media (max-width: 420px) {
+      .fab { right: 16px; }
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 18px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: var(--shadow);
+    }
+    .modal h3 { margin: 0 0 12px; }
+    .input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 30;
+    }
+    .toast.show { opacity: 1; }
+    .settings-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .settings-item:last-child { border-bottom: none; }
+    .toggle {
+      width: 44px;
+      height: 24px;
+      border-radius: 12px;
+      background: var(--border);
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .toggle.on { background: var(--primary); }
+    .toggle::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      transition: left 0.2s;
+    }
+    .toggle.on::after { left: 23px; }
+    .badge { font-size: 11px; background: var(--primary-soft); color: var(--primary); padding: 2px 8px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="appbar">
+      <span>HabitFlow</span>
+      <button class="btn btn-soft" onclick="openModal('syncModal')" style="font-size:12px;">Sincronizar</button>
+    </div>
+
+    <div class="content">
+      <!-- HOJE -->
+      <div id="screen-hoje" class="screen active">
+        <div class="section-title">Construir</div>
+        <div class="card" id="buildList"></div>
+
+        <div class="section-title">Largar</div>
+        <div class="card" id="badList"></div>
+
+        <div class="card">
+          <div class="section-title">Resumo do dia</div>
+          <div class="stats">
+            <div class="stat"><div class="stat-value" id="doneCount">0</div><div class="stat-label">Concluídos</div></div>
+            <div class="stat"><div class="stat-value" id="totalCount">0</div><div class="stat-label">Total</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROGRESSO -->
+      <div id="screen-progresso" class="screen">
+        <div class="card" style="text-align:center;">
+          <div class="progress-ring" id="ring"><div class="progress-inner" id="percentText">0%</div></div>
+          <div style="font-weight:600;">Progresso de hoje</div>
+          <div style="font-size:12px;color:var(--muted);">Hábitos concluídos no dia</div>
+        </div>
+        <div class="card">
+          <div class="section-title">Constância (7 dias)</div>
+          <div class="calendar" id="calendar"></div>
+        </div>
+        <div class="card">
+          <div class="section-title">Insights</div>
+          <div class="stats">
+            <div class="stat"><div class="stat-value">12</div><div class="stat-label">Melhor sequência</div></div>
+            <div class="stat"><div class="stat-value">2</div><div class="stat-label">Recaídas (mês)</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AJUSTES -->
+      <div id="screen-ajustes" class="screen">
+        <div class="card">
+          <div class="settings-item">
+            <div><div style="font-weight:600;">Tema escuro</div><div style="font-size:12px;color:var(--muted);">Alternar aparência</div></div>
+            <div class="toggle" id="themeToggle" onclick="toggleTheme()"></div>
+          </div>
+          <div class="settings-item">
+            <div><div style="font-weight:600;">Backup local</div><div style="font-size:12px;color:var(--muted);">Exportar dados em JSON</div></div>
+            <button class="btn btn-soft" onclick="toast('Backup exportado (demo)')">Exportar</button>
+          </div>
+          <div class="settings-item">
+            <div><div style="font-weight:600;">Restaurar</div><div style="font-size:12px;color:var(--muted);">Importar arquivo JSON</div></div>
+            <button class="btn btn-ghost" onclick="toast('Selecione um arquivo (demo)')">Importar</button>
+          </div>
+          <div class="settings-item">
+            <div><div style="font-weight:600;">Sincronização</div><div style="font-size:12px;color:var(--muted);">Conta opcional na nuvem</div></div>
+            <button class="btn btn-primary" onclick="openModal('syncModal')">Abrir</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px;color:var(--muted);text-align:center;">HabitFlow Demo • Dados fictícios, apenas no navegador</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="fab" onclick="openModal('addModal')" title="Adicionar hábito">+</button>
+
+    <nav class="nav">
+      <button class="active" onclick="showScreen('hoje', this)"><span class="icon">🏠</span>Hoje</button>
+      <button onclick="showScreen('progresso', this)"><span class="icon">📊</span>Progresso</button>
+      <button onclick="showScreen('ajustes', this)"><span class="icon">⚙️</span>Ajustes</button>
+    </nav>
+  </div>
+
+  <!-- ADD MODAL -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <h3>Novo hábito</h3>
+      <input class="input" id="habitName" placeholder="Nome do hábito" />
+      <input class="input" id="habitMeta" placeholder="Meta (ex.: 8 copos)" />
+      <div class="row">
+        <button class="btn btn-primary" onclick="addHabit()">Adicionar</button>
+        <button class="btn btn-ghost" onclick="closeModal('addModal')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SYNC MODAL -->
+  <div class="modal-backdrop" id="syncModal">
+    <div class="modal">
+      <h3>Sincronização</h3>
+      <input class="input" placeholder="URL do servidor" />
+      <input class="input" placeholder="E-mail" />
+      <input class="input" type="password" placeholder="Senha" />
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn btn-primary" onclick="toast('Login (demo)')">Entrar</button>
+        <button class="btn btn-soft" onclick="toast('Registro (demo)')">Registrar</button>
+      </div>
+      <button class="btn btn-ghost" style="width:100%;" onclick="toast('Sincronização manual (demo)')">Sincronizar agora</button>
+      <div style="margin-top:10px;text-align:right;">
+        <button class="btn btn-ghost" onclick="closeModal('syncModal')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const buildHabits = [
+      { name: "Beber água", meta: "8 copos", done: true, streak: 5 },
+      { name: "Caminhar", meta: "30 min", done: false, streak: 3 },
+      { name: "Ler", meta: "20 min", done: true, streak: 12 },
+    ];
+    const badHabits = [
+      { name: "Fumar", streak: 12 },
+      { name: "Redes sociais", streak: 5 },
+    ];
+
+    function renderBuild() {
+      const el = document.getElementById("buildList");
+      el.innerHTML = buildHabits.map((h, i) => `
+        <div class="habit">
+          <div class="checkbox ${h.done ? "done" : ""}" onclick="toggleHabit(${i})">${h.done ? "✓" : ""}</div>
+          <div class="habit-info">
+            <div class="habit-name">${h.name}</div>
+            <div class="habit-meta">${h.meta}</div>
+          </div>
+          <div class="streak">🔥 ${h.streak} dias</div>
+        </div>
+      `).join("");
+      updateCounts();
+      updateProgress();
+    }
+
+    function renderBad() {
+      const el = document.getElementById("badList");
+      el.innerHTML = badHabits.map((h, i) => `
+        <div class="bad-habit">
+          <div>
+            <div class="habit-name">${h.name}</div>
+            <div class="streak">Sequência: ${h.streak} dias</div>
+          </div>
+          <button class="btn btn-danger" onclick="relapse(${i})">Recaí</button>
+        </div>
+      `).join("");
+    }
+
+    function toggleHabit(i) {
+      buildHabits[i].done = !buildHabits[i].done;
+      if (buildHabits[i].done) buildHabits[i].streak += 1;
+      renderBuild();
+    }
+
+    function relapse(i) {
+      badHabits[i].streak = 0;
+      renderBad();
+      toast("Recaída registrada (demo)");
+    }
+
+    function addHabit() {
+      const name = document.getElementById("habitName").value.trim();
+      const meta = document.getElementById("habitMeta").value.trim() || "Meta diária";
+      if (!name) { toast("Informe o nome"); return; }
+      buildHabits.push({ name, meta, done: false, streak: 0 });
+      renderBuild();
+      closeModal("addModal");
+      document.getElementById("habitName").value = "";
+      document.getElementById("habitMeta").value = "";
+      toast("Hábito adicionado (demo)");
+    }
+
+    function updateCounts() {
+      const done = buildHabits.filter(h => h.done).length;
+      document.getElementById("doneCount").textContent = done;
+      document.getElementById("totalCount").textContent = buildHabits.length;
+    }
+
+    function updateProgress() {
+      const total = buildHabits.length || 1;
+      const done = buildHabits.filter(h => h.done).length;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById("percentText").textContent = pct + "%";
+      document.getElementById("ring").style.background =
+        `conic-gradient(var(--primary) ${pct * 3.6}deg, var(--border) ${pct * 3.6}deg)`;
+    }
+
+    function showScreen(name, btn) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById("screen-" + name).classList.add("active");
+      document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (name === "progresso") renderCalendar();
+    }
+
+    function renderCalendar() {
+      const el = document.getElementById("calendar");
+      const days = [1,1,0,1,1,1,0];
+      el.innerHTML = days.map((d, i) => {
+        const today = i === days.length - 1;
+        return `<div class="day ${d ? "done" : ""} ${today ? "today" : ""}">${i + 1}</div>`;
+      }).join("");
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("dark");
+      document.getElementById("themeToggle").classList.toggle("on");
+    }
+
+    renderBuild();
+    renderBad();
+  </script>
+</body>
+</html>

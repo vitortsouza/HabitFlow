@@ -1,5 +1,7 @@
 # HabitFlow
 
+Demo interativa: https://vitortsouza.github.io/HabitFlow/
+
 Aplicativo Android nativo para acompanhar hábitos de construção e metas de abandono, totalmente offline e com dados apenas no aparelho.
 
 Versão atual: **1.2.1** (versionCode 4)
